@@ -447,8 +447,8 @@ const imgSrc=u=>{u=(u||'').trim();if(!u)return '';
   return 'img/'+u};
 const num=x=>{const n=parseInt(String(x).replace(/[^\d-]/g,''),10);return isNaN(n)?0:n};
 if(SHEET_ID){
-  const T=await Promise.all([['기본정보','항목'],['공지','제목'],['포트폴리오','구분'],['베이스모델','이름'],['가격','항목'],['패키지','항목']].map(a=>loadTab(a[0],a[1])));
-  const [bs,nt,pf,md,pr,pk]=T,SS=window.SITE;
+  const T=await Promise.all([['기본정보','항목'],['공지','제목'],['포트폴리오','구분'],['베이스모델','이름'],['가격','항목'],['패키지','항목'],['문구','항목'],['작업과정','제목'],['패키지소개','패키지'],['주의사항','제목']].map(a=>loadTab(a[0],a[1])));
+  const [bs,nt,pf,md,pr,pk,mg,st,cd,rl]=T,SS=window.SITE;
   if(bs){const m={};bs.forEach(r=>{const k=(r[0]||'').trim();if(k)m[k]=r[1]||''});
     if((m['슬롯전체']||'').trim()!==''){SS.slot={total:num(m['슬롯전체']),open:Math.min(num(m['슬롯전체']),num(m['슬롯여유']))}}
     if((m['작업기간']||'').trim()!=='')SS.period=m['작업기간'];
@@ -460,13 +460,42 @@ if(SHEET_ID){
   if(pr){const parts=[];pr.forEach(r=>{const k=(r[0]||'').trim();if(!k)return;const w=num(r[1]),v=num(r[2]);
     if(/첫\s*작업/.test(k))PRICE.first=[w,v];else if(/유니티/.test(k))PRICE.unity=w;else if(/비공개/.test(k))PRICE.priv=w;else parts.push([k,[w,v]])});
     if(parts.length)PRICE.parts=parts}
-  if(pk){pk.forEach(r=>{const k=(r[0]||'').trim();if(k in PRICE.pkg)PRICE.pkg[k]=num(r[1])})}
+  if(pk&&pk.length){PRICE.pkg={};pk.forEach(r=>{const k=(r[0]||'').trim();if(k)PRICE.pkg[k]=num(r[1])})}
+  if(mg)SS.k=mg;if(st&&st.length)SS.steps=st;if(cd&&cd.length)SS.cards=cd;if(rl&&rl.length)SS.rules=rl;
 }
 const S=window.SITE,SLOT=S.slot,PORTFOLIO=S.portfolio,MODELS=S.models;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const won=n=>n.toLocaleString('ko-KR')+'원';
 const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const ph=(t,h)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="hsl(${h},70%,92%)"/><text x="400" y="260" font-size="30" text-anchor="middle" fill="#faab5d" font-family="sans-serif">${t}</text></svg>`);
+
+/* ===== 고정 문구 (시트 '문구' 탭의 항목명 = 아래 첫 칸) ===== */
+const KEYS=[
+['상단 작은글','.eyebrow'],['칩1','.chips .chip:nth-child(1)'],['칩2','.chips .chip:nth-child(2)'],['칩3 앞글자','.chips .chip:nth-child(3)'],['슬롯 글자','.hbox small'],
+['메뉴1','#menu a:nth-child(1)'],['메뉴2','#menu a:nth-child(2)'],['메뉴3','#menu a:nth-child(3)'],['메뉴4','#menu a:nth-child(4)'],['메뉴5','#menu a:nth-child(5)'],
+['작업과정 제목','#process h2'],['작업과정 부제','#process .ttl p'],['포트폴리오 제목','#portfolio h2'],['포트폴리오 부제','#portfolio .ttl p'],
+['패키지 제목','#package h2'],['패키지 부제','#package .ttl p'],['주의사항 제목','#notice h2'],['주의사항 부제','#notice .ttl p'],['주의사항 안내문','#notice .lead'],
+['문의 제목','#inquiry h2'],
+['양식1 닉네임','#inquiry .card>.f:nth-of-type(1) label.t'],['양식2 방송링크','#inquiry .card>.f:nth-of-type(2) label.t'],['양식3 베이스모델','#inquiry .card>.f:nth-of-type(3) label.t'],['양식3 안내','#inquiry .card>.f:nth-of-type(3) small'],
+['양식4 패키지','#inquiry .card>.f:nth-of-type(4) label.t'],['양식5 파츠추가','#inquiry .card>.f:nth-of-type(5) label.t'],['양식5 안내','#inquiry .card>.f:nth-of-type(5) small'],
+['양식6 파츠링크','#inquiry .card>.f:nth-of-type(6) label.t'],['양식7 작업내용','#inquiry .card>.f:nth-of-type(7) label.t'],['양식7 안내','#inquiry .card>.f:nth-of-type(7) small'],
+['양식8 원하는파일','#inquiry .card>.f:nth-of-type(8) label.t'],['양식9 공개여부','#inquiry .card>.f:nth-of-type(9) label.t'],['양식10 문의사항','#inquiry .card>.f:nth-of-type(10) label.t'],
+['예상가격 글자','.price span'],['하단 작은글','.cta small'],['하단 제목','.cta h2'],['하단 안내','.cta>div'],['복사 버튼','#copyBtn']];
+const isPlain=e=>[...e.children].every(c=>c.tagName==='BR');
+const t1=e=>[...e.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+const getV=e=>{if(!e)return '';if(isPlain(e))return e.innerHTML.replace(/<br\s*\/?>/gi,'\n').replace(/&lt;/g,'<').replace(/&amp;/g,'&');const t=t1(e);return t?t.textContent.trim():''};
+const setV=(e,v)=>{if(!e)return;if(isPlain(e)){e.innerHTML=esc(v).split('\n').join('<br>');return}const t=t1(e);if(t)t.textContent=v+' '};
+window.SITE_KEYS=KEYS.map(a=>[a[0],getV(document.querySelector(a[1]))]);
+if(S.k)S.k.forEach(r=>{const k=(r[0]||'').trim(),v=(r[1]||'').trim();if(!k||!v)return;const a=KEYS.find(x=>x[0]===k);if(a)setV(document.querySelector(a[1]),v)});
+const COPYTXT=$('#copyBtn').textContent;
+if(S.steps&&S.steps.length)document.querySelector('.steps').innerHTML=S.steps.map((r,i)=>`<div class="step"><i>${i+1}</i>${esc(r[0]||'')}${(r[1]||'').trim()?`<small>${esc(r[1])}</small>`:''}</div>`).join('');
+if(S.cards&&S.cards.length){const g=[];S.cards.forEach(r=>{const n=(r[0]||'').trim();if(!n)return;let x=g.find(y=>y.n===n);if(!x){x={n,l:[]};g.push(x)}if((r[2]||'').trim())x.l.push([(r[1]||'').trim(),r[2]])});
+  document.querySelector('#package .card').innerHTML=g.map((x,i)=>{const L=x.l.map(l=>`<p>${l[0]?`<em>${esc(l[0])}</em>`:''}${esc(l[1]).split('\n').join('<br>')}</p>`).join('');
+   return /VIP/i.test(x.n)?`<details class="vip"><summary><b><i>${i+1}</i>${esc(x.n)}</b></summary><div class="in">${L||'준비중'}</div></details>`:`<div class="pk"><b><i>${i+1}</i>${esc(x.n)}</b>${L}</div>`}).join('')}
+if(S.rules&&S.rules.length){const bx=document.querySelector('#notice>div');bx.querySelectorAll('details.row').forEach(d=>d.remove());
+  bx.insertAdjacentHTML('beforeend',S.rules.map(r=>`<details class="row"><summary>${esc(r[0]||'')}</summary><div class="in"><ul>${(r[1]||'').split('\n').filter(x=>x.trim()).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join(''))}
+{const f=document.querySelector('#inquiry .card>.f:nth-of-type(4)');f.querySelectorAll('label.opt').forEach(l=>l.remove());
+ f.insertAdjacentHTML('beforeend','<label class="opt"><input type="radio" name="pkg" value="" checked> 선택 안함</label>'+Object.keys(PRICE.pkg).map(n=>`<label class="opt"><input type="radio" name="pkg" value="${esc(n).replace(/"/g,'&quot;')}"> ${esc(n)}${PRICE.pkg[n]?' ('+won(PRICE.pkg[n])+')':''}${/VIP/i.test(n)&&!S.vipOpen?' (준비중)':''}</label>`).join(''))}
 
 $('#greeting').innerHTML=esc(S.greeting).split('\n').join('<br>');
 $('#period').textContent=S.period;
@@ -485,8 +514,7 @@ const links=$$('#menu a');
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
 $$('section').forEach(s=>io.observe(s));
 
-const vr=document.querySelector('input[name=pkg][value="VIP 패키지"]');
-if(!S.vipOpen){vr.disabled=true;vr.closest('.opt').classList.add('off');document.querySelector('details.vip').classList.add('off')}
+if(!S.vipOpen){$$('input[name=pkg]').filter(r=>/VIP/i.test(r.value)).forEach(r=>{r.disabled=true;r.closest('.opt').classList.add('off')});const vd=document.querySelector('details.vip');if(vd)vd.classList.add('off')}
 /* 라이트박스 */
 const lb=$('#lb');
 const openLB=(src,t)=>{lb.querySelector('img').src=src;lb.querySelector('p').textContent=t||'';lb.classList.add('on')};
@@ -533,7 +561,7 @@ function drawParts(){const pl=platOf();
  $('#parts').innerHTML=PRICE.parts.map((p,i)=>`<div class="cnt"><span class="n">${p[0]} <span class="note">(${p[1][pl].toLocaleString()}원)</span></span><button type="button" data-i="${i}" data-d="-1">−</button><output id="c${i}">${counts[i]}</output><button type="button" data-i="${i}" data-d="1">+</button></div>`).join('')+'<div class="note">'+(pl?'Vseeface':'와루도')+' 기준 가격</div>'}
 drawParts();
 $$('input[name=plat]').forEach(r=>r.addEventListener('change',drawParts));
-$$('input[name=pkg]').forEach(r=>r.addEventListener('change',()=>{const v=r.value;if(!r.checked)return;const t=v.indexOf('와루도')===0?0:(/VSF/.test(v)?1:-1);if(t>=0){$$('input[name=plat]')[t].checked=true;drawParts();calc()}}));
+$$('input[name=pkg]').forEach(r=>r.addEventListener('change',()=>{const v=r.value;if(!r.checked)return;const t=v.indexOf('와루도')===0?0:(/VSF|Vseeface/i.test(v)?1:-1);if(t>=0){$$('input[name=plat]')[t].checked=true;drawParts();calc()}}));
 $('#parts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;counts[i]=Math.max(0,counts[i]+ +b.dataset.d);$('#c'+i).textContent=counts[i];calc()};
 
 function calc(){
@@ -565,7 +593,7 @@ $('#copyBtn').onclick=async()=>{
    '○ 문의사항 : '+$('#f_etc').value,
    '예상 가격 : '+$('#total').textContent].join('\n');
   try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
-  const b=$('#copyBtn');b.textContent='복사되었습니다 ✓';setTimeout(()=>b.textContent='양식 복사하기',1500);
+  const b=$('#copyBtn');b.textContent='복사되었습니다 ✓';setTimeout(()=>b.textContent=COPYTXT,1500);
 };
 })();
 </script>
