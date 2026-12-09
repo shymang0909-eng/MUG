@@ -455,7 +455,7 @@ if(SHEET_ID){
     if((m['슬롯전체']||'').trim()!==''){SS.slot={total:num(m['슬롯전체']),open:Math.min(num(m['슬롯전체']),num(m['슬롯여유']))}}
     if((m['작업기간']||'').trim()!=='')SS.period=m['작업기간'];
     if((m['인사말']||'').trim()!=='')SS.greeting=m['인사말'];
-    if(m['VIP오픈']!==undefined)SS.vipOpen=m['VIP오픈'].trim().toUpperCase()==='O'}
+    if(m['VIP오픈']!==undefined){const v=m['VIP오픈'].trim();SS.vipOpen=v!==''&&!/^(x|n|no|0|false|아니|닫|준비|비활성|끄)/i.test(v)}}
   if(nt)SS.notices=nt.map(r=>({title:(r[0]||'').trim(),body:r[1]||''})).filter(n=>n.title);
   if(pf){const o={};pf.forEach(r=>{const t=(r[0]||'').trim();if(!t)return;if(!o[t])o[t]=null;const im=imgSrc(r[1]);if(im){(o[t]=o[t]||[]).push({src:im,title:(r[2]||'').trim()})}});SS.portfolio=o}
   if(md)SS.models=md.map(r=>({name:(r[0]||'').trim(),src:imgSrc(r[1])})).filter(x=>x.name);
